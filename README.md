@@ -1,209 +1,78 @@
-# Oxagen — Cursor plugin
+# Oxagen plugin for Cursor
 
-> Ontology layer for AI agents. Typed, queryable knowledge graph exposed
-> to Cursor as MCP-native tools so every answer, edit, triage, or recall
-> is grounded in deterministic graph context instead of guessing.
+Set up [Oxagen](https://oxagen.sh) from Cursor, then work with it in the agent chat: read and propose steering records, pick up work items, build cloud sandbox environments, and talk to stella, Oxagen's in-app agent.
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](./LICENSE)
-[![Plugin: Cursor](https://img.shields.io/badge/Cursor-plugin-7c3aed)](https://cursor.com/docs)
-[![Docs](https://img.shields.io/badge/docs-docs.oxagen.ai-blue)](https://docs.oxagen.ai/plugins/cursor)
-
-- **Docs:** <https://docs.oxagen.ai/plugins/cursor>
-- **App:** <https://app.oxagen.ai>
-- **Issues:** <https://github.com/oxagenai/cursor-plugin/issues>
-
----
-
-## TL;DR
-
-Install once. Get:
-
-- A typed, deterministic **knowledge graph** of your workspace (code, history, tests, CI, security alerts, incidents, ownership, runbooks, customers — whatever the workspace ontology tracks).
-- **Always-on memory** — every meaningful action is captured, recurring patterns are detected, past failures are injected as warnings before similar work, and procedures get promoted to reusable recipes.
-- **Four routing rules** under `.cursor/rules/` covering the gate policy, the full MCP tool catalog, write-back conventions, and a cookbook that maps the Claude Code `/oxagen:*` slash-command surface to Cursor phrasings.
-- A **sessionStart hook** that pins three guarantees on every turn: *graph first*, *memory always recalled*, *coordination respected*.
-
----
+- **Docs:** <https://docs.oxagen.sh/docs/getting-started>
+- **App:** <https://app.oxagen.sh>
+- **Issues:** <https://github.com/macanderson/cursor-plugin/issues>
 
 ## Install
 
-### One-shot installer (recommended)
+The plugin is not in Cursor's public marketplace yet. Install it one of two ways:
 
-From the repo you want to wire to Oxagen:
+- **From a team marketplace.** A Cursor admin opens **Dashboard → Plugins & MCPs**, chooses **New marketplace**, then **Import from a repository**, and pastes `https://github.com/macanderson/cursor-plugin`. Members then install Oxagen from **Customize**.
+- **As a local plugin.** Clone this repository into Cursor's local plugin folder, then run **Developer: Reload Window**. On Enterprise plans, an admin must turn on **Allow local plugin imports** first.
 
-```bash
-git clone https://github.com/oxagenai/cursor-plugin /tmp/oxagen-cursor
-/tmp/oxagen-cursor/scripts/install.sh
+  ```bash
+  git clone https://github.com/macanderson/cursor-plugin ~/.cursor/plugins/local/oxagen
+  ```
+
+Then, in the agent chat, run:
+
+```text
+/oxagen-enroll
 ```
 
-The script copies the `.cursor/` tree (rules, `mcp.json`, `hooks.json`,
-`hooks/session-start`) into the current project. Reload Cursor and the
-`oxagen` MCP server appears under **Settings → MCP**.
+`/oxagen-enroll` installs the `oxagen` CLI if it is missing (it asks first), has you sign in, and enrolls Cursor on this machine with `oxagen agent enroll --harness cursor`. Reload the window afterwards. Cursor's MCP settings then list `oxagen`, and `/oxagen-doctor` checks that steering answers.
 
-### Manual install
+## How it fits with enrollment
 
-Copy the `.cursor/` directory from this plugin into your project root:
+Enrollment, not this plugin, connects Cursor to Oxagen. `oxagen agent enroll --harness cursor` writes Oxagen's MCP server into `~/.cursor/mcp.json` and the hooks that record each run and load the workspace's steering into `~/.cursor/hooks.json`. Enrollment owns them because:
 
-```bash
-cp -r plugins/oxagen-cursor/.cursor /path/to/your-repo/
-chmod +x /path/to/your-repo/.cursor/hooks/session-start
-```
+- **Steering answers only through the enrolled server.** The hosted server at `mcp.oxagen.sh` serves Oxagen's other tools, but its steering calls refuse with `no_wrapped_run`.
+- **Enrollment wraps every harness the same way.** Claude Code, Codex, Cursor and Stella all get the same server and hooks, and `oxagen agent status` checks and repairs them.
+- **A second copy would duplicate everything.** If the plugin shipped the server too, you would get two `oxagen` servers with the same tools, and every run would be recorded twice.
 
-### Wire your workspace
+So the plugin ships no MCP server and no recording hooks. It ships skills that teach Cursor's agent how Oxagen works, two commands, and one session start check. On a machine where Cursor is not enrolled yet, that check tells the agent to offer setup. Once Cursor is enrolled, it prints nothing.
 
-1. Mint a workspace token at <https://app.oxagen.ai/setup/cursor>.
-2. Export it so Cursor inherits it on launch:
+## Commands
 
-   ```bash
-   export OXAGEN_MCP_TOKEN=oxa_live_…
-   ```
-
-   Add the export to your shell profile (`~/.zshrc`, `~/.bashrc`).
-3. Reload Cursor (`Cmd+Shift+P` → "Reload Window").
-4. Verify: **Settings → MCP** lists `oxagen` with its full tool set.
-
----
-
-## What the plugin guarantees
-
-When the Oxagen plugin is enabled, **on every session** the `sessionStart`
-hook injects an `<EXTREMELY_IMPORTANT>` preamble that tells the agent:
-
-1. **Graph first, guess second.** Before any non-trivial action — code edit, research synthesis, incident triage, ops change, customer-impact analysis, policy lookup — query the Oxagen graph (`ontology.*`, `code.*`, `incident.*`, `security.*`).
-2. **Memory always recalled.** At the start of any task, call `memory.recall` (or `memory.context_inject`) on the intent. If a procedure or episode matches, prefer it over rediscovery. After meaningful work, persist what you learned.
-3. **Coordinate.** Use `agent.list_active_claims` and `agent.claim_work` when other sessions may be touching the same scope.
-
-The full routing policy lives in the `using-oxagen` rule (`alwaysApply: true`). The complete tool catalog lives in `oxagen-tool-reference`; write-back conventions live in `oxagen-dogfooding`. Both are description-driven (agent-requested) so they load only when relevant.
-
----
-
-## Real-world use cases — beyond agentic coding
-
-The plugin's value is the typed graph + memory layer. Coding is the most
-obvious surface. It is not the only one. Anything Oxagen ingests becomes
-queryable and groundable.
-
-### Engineering
-
-- **Refactor with confidence.** Ask "blast radius of `process_payment`" and the agent calls `ontology.impact_of` — returns callers, dependents, PageRank, and reach paths *before* you ship a signature change.
-- **Onboarding.** "summarise this repo" → `code.repo_overview`; "who owns the billing module?" → `code.who_knows_about`. New hire gets a cartography of the system and its owners in five minutes.
-- **Dead-code audit.** "list nodes with zero callers and no EXPORTS edge" → `ontology.ask` returns provably dead symbols. Safe to delete.
-
-### Incident response & SRE
-
-- **Blast-radius from a stack trace.** Find the symbol, run impact, pull PR history — minutes after the page fires.
-- **Runbook recall.** "do we have a procedure for redis OOM during ingest?" → `memory.procedure_for` pulls back the procedure stored from the last incident; no wiki hunting at 3am.
-
-### Security & compliance
-
-- **Triage with reach.** "open security alerts" → `security.open_alerts` returns Dependabot / CodeQL / secret-scan findings joined to the call graph. "alert N context" → affected nodes + recommendation + advisory link.
-- **Supply-chain audit.** "dependencies introduced in the last 30 days with no PR review" — typed query, deterministic answer.
-
-### Multi-agent fleets
-
-- **Claim before edit.** Ask the agent to "claim `services/api/.../service.py:50-120`" → `agent.claim_work` registers the lock; other Oxagen-connected sessions see it and back off.
-- **Share findings.** `agent.record_finding` persists a typed observation ("this caller breaks if signature changes") on the affected node; `agent.get_findings` retrieves them at the start of the next task.
-
----
-
-## Command surface
-
-Cursor has no slash-command primitive equivalent to Claude Code's `/oxagen:*`. The Oxagen MCP server exposes the same tool surface; the `oxagen-commands.mdc` rule is the routing table that maps user phrasings to MCP calls.
-
-Examples — say any of these in chat and the agent routes via the cookbook:
-
-| You say | Agent calls |
+| Command | What it does |
 |---|---|
-| "blast radius of `process_payment`" | `ontology.impact_of` |
-| "who calls `parse_request`?" | `code.find_callers` |
-| "what changed in the last week?" | `code.recent_changes` |
-| "find tests for `OrderService`" | `code.tests_for` |
-| "what's failing on main?" | `code.failing_tests` |
-| "open security alerts" | `security.open_alerts` |
-| "do we have a procedure for X?" | `memory.procedure_for` |
-| "claim `services/api/foo.py:42-90`" | `agent.claim_work` |
+| `/oxagen-enroll` | Installs the CLI, signs in, picks the workspace, enrolls Cursor on this machine, and checks the result |
+| `/oxagen-doctor` | Checks the CLI, the sign-in, the enrollment, the MCP server and steering, and says how to fix each failure |
 
-The full routing table — discovery, traversal, history, ownership, tests, CI, security, memory, coordination — lives in [`.cursor/rules/oxagen-commands.mdc`](./.cursor/rules/oxagen-commands.mdc).
+For everything else, ask in words, such as "which steering records apply to this repository?" The skills and Oxagen's tools do the work. If your Cursor version doesn't list plugin commands, ask the agent to set up Oxagen, or run the `/oxagen-setup` skill.
 
----
+## Skills
 
-## MCP tool surface
-
-All tools follow `mcp__oxagen__<group>_<action>` and return the canonical
-SPEC §7.9 envelope: `results`, `evidence`, `tokens_used_estimate`,
-`counterfactual_estimate_tokens`, `counterfactual_method`, `cursor`,
-`tenant_scoped_at`.
-
-| Group | Surface |
+| Skill | Loads when |
 |---|---|
-| `ontology.*` | `ask`, `get_node`, `list_nodes`, `create_node`, `list_edges`, `create_edge`, `list_types`, `pagerank`, `communities`, `traverse`, `explain_function`, `impact_of`, `symbol_context`, `refresh_repo`, merge-queue tools |
-| `code.*` (discovery) | `repo_overview`, `module_tree`, `find_symbol`, `describe_symbol`, `read_symbol`, `find_pattern` |
-| `code.*` (traversal) | `find_callers`, `callees_of`, `find_dependencies`, `find_path`, `get_neighborhood`, `references_to`, `co_changes_with`, `find_cycles`, `find_dead_code`, `stats` |
-| `code.*` (history) | `recent_changes`, `blame_enriched`, `pr_context`, `pr_history`, `who_knows_about`, `expertise`, `issue_context`, `find_issues`, `discussion_context` |
-| `code.*` (tests + CI) | `tests_for`, `coverage_for`, `failing_tests`, `flaky_tests`, `last_run`, `run_failures` |
-| `code.*` (deps) | `dependencies`, `dependency_graph` |
-| `agent.*` | `start_session`, `heartbeat`, `end_session`, `claim_work`, `release_claim`, `record_finding`, `get_findings`, `list_active_claims` |
-| `memory.*` | `recall`, `remember`, `procedure_for`, `forget`, `search`, `context`, `annotate`, `metric_*`, `benchmark_*`, `context_inject` |
-| `security.*` | `open_alerts`, `alert_context` |
-| `workspace.*` | `list`, `bind`, `enable_memory`, `disable_memory` |
-| `incident.*` | `open`, `resolve`, `link` |
+| `oxagen` | Oxagen, stella, steering, work items or sandboxes come up, or Oxagen's tools are in the session |
+| `oxagen-setup` | You set up Oxagen, or its tools are missing or failing |
+| `steering-records` | You draft, edit or review a steering record, or `oxagen check` fails |
+| `sandbox-templates` | You build or fix a cloud environment's template |
 
-Per-tool descriptions live at <https://docs.oxagen.ai/plugins/cursor#mcp-tool-reference> and in [`./.cursor/rules/oxagen-tool-reference.mdc`](./.cursor/rules/oxagen-tool-reference.mdc).
+The skills and `hooks/session-start` are copies. Their source is the [Oxagen plugin for Claude Code](https://github.com/macanderson/claude-code-plugin), which Codex also installs. Its `scripts/sync-cursor-plugin.sh` makes the copies. The `oxagen` skill lists Claude Code's `/oxagen:` commands under a heading that says they are for Claude Code. Cursor doesn't have them.
 
----
+## Layout
 
-## How it's wired
-
-```
-plugins/oxagen-cursor/
-├── plugin.json                # Plugin metadata (name, version, primitives)
-├── .cursor/
-│   ├── mcp.json               # Streamable-HTTP MCP server — points at mcp.oxagen.ai
-│   ├── hooks.json             # sessionStart hook registration
-│   ├── hooks/
-│   │   └── session-start      # Injects the <EXTREMELY_IMPORTANT> preamble
-│   └── rules/
-│       ├── using-oxagen.mdc           # alwaysApply: true — gate policy
-│       ├── oxagen-tool-reference.mdc  # agent-requested — full tool catalog
-│       ├── oxagen-dogfooding.mdc      # agent-requested — write-back conventions
-│       └── oxagen-commands.mdc        # agent-requested — slash-command cookbook
-├── scripts/
-│   └── install.sh             # Copies .cursor/ into a target project
-├── design/
-│   └── cursor-plugin-design.md
-├── README.md                  # This file
-├── CHANGELOG.md
-├── CONTRIBUTING.md
-└── LICENSE                    # MIT
+```text
+.cursor-plugin/
+  plugin.json         the plugin manifest
+  marketplace.json    the marketplace listing, with this one plugin
+commands/             /oxagen-enroll and /oxagen-doctor
+skills/               the four skills above, copied from claude-code-plugin
+hooks/
+  hooks.json          registers the sessionStart check
+  session-start       prints a setup hint when Cursor is not enrolled, copied from claude-code-plugin
+scripts/
+  validate-template.mjs  Cursor's plugin template validator
 ```
 
-### Environment
+## Upgrading from 0.x
 
-| Variable | Required | Purpose |
-|----------|----------|---------|
-| `OXAGEN_MCP_TOKEN` | Yes | Bearer token for `mcp.oxagen.ai`. Mint at `app.oxagen.ai/setup/cursor` and export in your shell so Cursor inherits it. |
-
----
-
-## Troubleshooting
-
-**No tools listed after setup.** Check that `OXAGEN_MCP_TOKEN` is exported in the shell that launched Cursor. `echo $OXAGEN_MCP_TOKEN` to verify, then quit and relaunch Cursor from that shell.
-
-**`memory.*` tools not returning results.** Memory tools are always registered; capture only activates after the workspace owner enables memory in the app.
-
-**401 on every call.** Token expired or revoked. Generate a new token at **Settings → MCP → Tokens** in the app, update the shell export, relaunch Cursor.
-
-**Ingest stuck / graph empty.** Check **Settings → Connections** in the app. Reconnect GitHub if errored, then trigger a manual re-ingest. Or ask the agent to call `ontology.refresh_repo`.
-
-**Stale claim blocking another session.** Ask the agent for "active claims" and then "force-claim `<scope>`" to override (records an audit event).
-
----
-
-## Contributing
-
-See [`CONTRIBUTING.md`](./CONTRIBUTING.md). PRs welcome — especially additional command-cookbook entries, new use-case examples, and adapters that bridge Cursor + Claude Code + Windsurf rule trees.
-
----
+1.0 replaces the plugin for Oxagen's earlier knowledge-graph product. That product's `mcp.oxagen.ai` server, the `OXAGEN_MCP_TOKEN` variable, the four `.cursor/rules/` files, and `scripts/install.sh` are gone. If you ran the old installer, delete these files from your projects: `.cursor/rules/using-oxagen.mdc`, `.cursor/rules/oxagen-tool-reference.mdc`, `.cursor/rules/oxagen-dogfooding.mdc`, `.cursor/rules/oxagen-commands.mdc` and `.cursor/hooks/session-start`. Remove the `oxagen` server from the project's `.cursor/mcp.json` and the session-start entry from its `.cursor/hooks.json`, and unset `OXAGEN_MCP_TOKEN`. Then run `/oxagen-enroll`.
 
 ## License
 

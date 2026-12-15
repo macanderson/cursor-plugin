@@ -1,0 +1,24 @@
+{
+  "name": "oxagen",
+  "displayName": "Oxagen",
+  "version": "1.0.0",
+  "description": "Set up Oxagen from Cursor and work with it: your workspace's steering records, work items, cloud sandbox templates, and stella, Oxagen's in-app agent.",
+  "author": {
+    "name": "Oxagen",
+    "email": "support@oxagen.sh"
+  },
+  "homepage": "https://oxagen.sh",
+  "repository": "https://github.com/macanderson/cursor-plugin",
+  "license": "MIT",
+  "keywords": [
+    "oxagen",
+    "agent-governance",
+    "steering",
+    "sandboxes",
+    "work-queue",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "commands": "./commands/",
+  "hooks": "./hooks/hooks.json"
+}
