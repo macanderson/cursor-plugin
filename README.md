@@ -30,8 +30,8 @@ Then, in the agent chat, run:
 Enrollment, not this plugin, connects Cursor to Oxagen. `oxagen agent enroll --harness cursor` writes Oxagen's MCP server into `~/.cursor/mcp.json` and the hooks that record each run and load the workspace's steering into `~/.cursor/hooks.json`. Enrollment owns them because:
 
 - **Steering answers only through the enrolled server.** The hosted server at `mcp.oxagen.sh` serves Oxagen's other tools, but its steering calls refuse with `no_wrapped_run`.
-- **Enrollment wraps every harness the same way.** Claude Code, Codex, Cursor and Stella all get the same server and hooks, and `oxagen agent status` checks and repairs them.
-- **A second copy would duplicate everything.** If the plugin shipped the server too, you would get two `oxagen` servers with the same tools, and every run would be recorded twice.
+- **Enrollment wraps every harness the same way.** Claude Code, Codex, Cursor and Stella all get the same server and hooks, and `oxagen agent status` checks them.
+- **A second server would only get in the way.** If the plugin shipped a server too, you would get two `oxagen` servers with the same tools, and the agent could call the one that serves no steering.
 
 So the plugin ships no MCP server and no recording hooks. It ships skills that teach Cursor's agent how Oxagen works, two commands, and one session start check. On a machine where Cursor is not enrolled yet, that check tells the agent to offer setup. Once Cursor is enrolled, it prints nothing.
 
@@ -53,7 +53,7 @@ For everything else, ask in words, such as "which steering records apply to this
 | `steering-records` | You draft, edit or review a steering record, or `oxagen check` fails |
 | `sandbox-templates` | You build or fix a cloud environment's template |
 
-The skills and `hooks/session-start` are copies. Their source is the [Oxagen plugin for Claude Code](https://github.com/macanderson/claude-code-plugin), which Codex also installs. Its `scripts/sync-cursor-plugin.sh` makes the copies. The `oxagen` skill lists Claude Code's `/oxagen:` commands under a heading that says they are for Claude Code. Cursor doesn't have them.
+The four skills and `hooks/session-start` are copied from the [Oxagen plugin for Claude Code](https://github.com/macanderson/claude-code-plugin) by its `scripts/sync-cursor-plugin.sh`. The `oxagen` skill also lists Claude Code's `/oxagen:` commands, under a heading that says they are for Claude Code. Cursor doesn't have them.
 
 ## Layout
 
@@ -72,7 +72,15 @@ scripts/
 
 ## Upgrading from 0.x
 
-1.0 replaces the plugin for Oxagen's earlier knowledge-graph product. That product's `mcp.oxagen.ai` server, the `OXAGEN_MCP_TOKEN` variable, the four `.cursor/rules/` files, and `scripts/install.sh` are gone. If you ran the old installer, delete these files from your projects: `.cursor/rules/using-oxagen.mdc`, `.cursor/rules/oxagen-tool-reference.mdc`, `.cursor/rules/oxagen-dogfooding.mdc`, `.cursor/rules/oxagen-commands.mdc` and `.cursor/hooks/session-start`. Remove the `oxagen` server from the project's `.cursor/mcp.json` and the session-start entry from its `.cursor/hooks.json`, and unset `OXAGEN_MCP_TOKEN`. Then run `/oxagen-enroll`.
+1.0 replaces the plugin for Oxagen's earlier knowledge-graph product. That product's `mcp.oxagen.ai` server, the `OXAGEN_MCP_TOKEN` variable, the four `.cursor/rules/` files, and `scripts/install.sh` are gone.
+
+The old installer copied files into each project instead of installing a plugin. In each project where you ran it:
+
+1. Delete `.cursor/rules/using-oxagen.mdc`, `.cursor/rules/oxagen-tool-reference.mdc`, `.cursor/rules/oxagen-dogfooding.mdc`, `.cursor/rules/oxagen-commands.mdc` and `.cursor/hooks/session-start`.
+2. Remove the `oxagen` server from the project's `.cursor/mcp.json`, and the session-start entry from its `.cursor/hooks.json`. If the installer replaced a file you had, your version is beside it as `mcp.json.bak.<date>_<time>` or `hooks.json.bak.<date>_<time>`.
+3. Unset `OXAGEN_MCP_TOKEN` and remove its export from your shell profile.
+
+Then install the new plugin (see [Install](#install)) and run `/oxagen-enroll`.
 
 ## License
 
