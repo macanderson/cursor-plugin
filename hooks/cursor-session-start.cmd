@@ -5,21 +5,32 @@ REM invoked directly fails or waits out the hook timeout every session, which
 REM costs the person ten seconds and loses the hint. Pattern taken from
 REM claude-code-plugin's hooks/run-hook.cmd.
 REM
+REM It runs cursor-session-start, the same entry point hooks.json's `command`
+REM names, and NOT session-start. Pointing it at session-start shipped Windows
+REM a different hook from Unix: no 0.x stale-rule note at all, which is this
+REM plugin's one Cursor-only addition, while hooks.json presented the two as
+REM one hook. It also passes no argument, because cursor-session-start names
+REM its own harness.
+REM
 REM No bash is not an error: the plugin still works, only without the hint.
+REM Every branch exits 0 for that reason, which also sidesteps `exit /b
+REM %ERRORLEVEL%` inside a parenthesised block — cmd expands %VAR% when it
+REM parses the whole block, before anything in it runs, so that form returned
+REM the errorlevel from before the block rather than bash's.
 
 set "HOOK_DIR=%~dp0"
 
 if exist "C:\Program Files\Git\bin\bash.exe" (
-    "C:\Program Files\Git\bin\bash.exe" "%HOOK_DIR%session-start" cursor
-    exit /b %ERRORLEVEL%
+    "C:\Program Files\Git\bin\bash.exe" "%HOOK_DIR%cursor-session-start"
+    exit /b 0
 )
 if exist "C:\Program Files (x86)\Git\bin\bash.exe" (
-    "C:\Program Files (x86)\Git\bin\bash.exe" "%HOOK_DIR%session-start" cursor
-    exit /b %ERRORLEVEL%
+    "C:\Program Files (x86)\Git\bin\bash.exe" "%HOOK_DIR%cursor-session-start"
+    exit /b 0
 )
 where bash >nul 2>nul
 if %ERRORLEVEL% equ 0 (
-    bash "%HOOK_DIR%session-start" cursor
-    exit /b %ERRORLEVEL%
+    bash "%HOOK_DIR%cursor-session-start"
+    exit /b 0
 )
 exit /b 0

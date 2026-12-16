@@ -32,16 +32,26 @@ jobs:
         run: |
           bash -n hooks/session-start
           bash -n hooks/cursor-session-start
-      - name: every hook the manifest names is there and executable
+      - name: every hook the manifest names is there
         run: |
           node -e '
             const { readFileSync, accessSync, constants } = require("node:fs");
             const hooks = JSON.parse(readFileSync("hooks/hooks.json", "utf8"));
             const entries = Object.values(hooks.hooks ?? {}).flat();
             if (entries.length === 0) throw new Error("hooks.json registers nothing");
+            // Both keys. Checking `command` alone meant the .cmd wrapper could
+            // be renamed or deleted and this job stayed green — a manifest
+            // naming a path that is not there, which is the class of defect
+            // this workflow exists for. The .cmd is checked for existence
+            // only: cmd.exe runs a .cmd without the execute bit, and a
+            // checkout on Windows does not set one.
             for (const entry of entries) {
-              const path = String(entry.command ?? "").split(" ")[0].replace(/^\.\//, "");
-              accessSync(path, constants.X_OK);
-              console.log(`${path} is there and executable`);
+              for (const key of ["command", "commandWindows"]) {
+                const raw = String(entry[key] ?? "");
+                if (!raw) continue;
+                const path = raw.split(" ")[0].replace(/^\.[\\/]/, "").replace(/\\/g, "/");
+                accessSync(path, key === "commandWindows" ? constants.F_OK : constants.X_OK);
+                console.log(`${key}: ${path} is there`);
+              }
             }
           '

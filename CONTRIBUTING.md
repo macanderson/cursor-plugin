@@ -25,7 +25,7 @@ Open a pull request with the result, and name the claude-code-plugin commit the 
 
 ## Rules for this plugin
 
-- **Ship no MCP server and no recording or steering hooks.** Enrollment writes both into `~/.cursor/`. A copy here duplicates the tools and the run records. The sessionStart hook only checks whether Cursor is enrolled.
+- **Ship no MCP server and no recording or steering hooks.** Enrollment writes both into Cursor's config folder, which it resolves rather than assuming — `$CURSOR_CONFIG_DIR`, else `$XDG_CONFIG_HOME/cursor` on Linux, else `~/.cursor`. The `oxagen-setup` skill's harness table holds the resolution. A copy here duplicates the tools and the run records. The sessionStart hook only checks whether Cursor is enrolled, and reads all three folders for the reason its own comment gives.
 - **Enroll Cursor.** A command that enrolls runs `oxagen agent enroll --harness cursor`.
 - **Leave decisions to people.** A command that installs software or changes the machine shows what it will do and waits for a yes.
 

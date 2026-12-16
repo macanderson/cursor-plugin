@@ -14,7 +14,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - The `oxagen`, `oxagen-setup`, `steering-records` and `sandbox-templates` skills, copied from the Oxagen plugin for Claude Code by its `scripts/sync-cursor-plugin.sh`.
 - `/oxagen-enroll`, which installs the `oxagen` CLI, signs in and enrolls Cursor with `oxagen agent enroll --harness cursor`, and `/oxagen-doctor`, which checks each part and says how to fix it.
 - A sessionStart hook, also copied from the Claude Code plugin. When Cursor on this machine is not enrolled, it tells the agent to offer setup. Once Cursor is enrolled, it prints nothing. It reads every folder Cursor's `mcp.json` can live in, because the one the CLI resolved at enroll time is not always the one a later session resolves.
-- `hooks/cursor-session-start`, which `hooks.json` names with no argument. It tells the check which harness it is in, rather than leaving it to a guess that keys on a variable Cursor may not set, and names any 0.x rule file still sitting in the project. `hooks/cursor-session-start.cmd` is the same on Windows, through Git Bash.
+- `hooks/cursor-session-start`, which `hooks.json` names with no argument. It tells the check which harness it is in, rather than leaving it to a guess that keys on a variable Cursor may not set, and names any 0.x rule file still sitting in the project. It names them whether or not the machine is enrolled: enrollment is per machine and the 0.x rule files are per project, so the person with stale rules in five repositories is exactly the one an enrolled-machine check would never reach. It finds the project from Cursor's own variables, or by walking up from the working folder when it sets neither. `hooks/cursor-session-start.cmd` runs the same entry point on Windows, through Git Bash, so the two platforms ship one hook.
 - `.github/workflows/validate.yml`, which runs `scripts/validate-template.mjs` on every pull request. That validator is this repository's only test, and nothing ran it, so a renamed skill folder or a typo in the manifest landed green. One runner minute a pull request.
 
 ### Changed
@@ -22,7 +22,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - `/oxagen-doctor` says which step can change the machine. Step 3's `oxagen agent status` writes a missing MCP entry; the rest only read.
 
 ### Removed
-- `.cursor/mcp.json` and its `mcp.oxagen.ai` server. Enrollment writes Oxagen's MCP server into `~/.cursor/mcp.json`, and steering only answers through that entry. The `OXAGEN_MCP_TOKEN` variable is no longer read.
+- `.cursor/mcp.json` and its `mcp.oxagen.ai` server. Enrollment writes Oxagen's MCP server into `mcp.json` in Cursor's config folder — `$CURSOR_CONFIG_DIR`, else `$XDG_CONFIG_HOME/cursor` on Linux, else `~/.cursor` — and steering only answers through that entry. The `OXAGEN_MCP_TOKEN` variable is no longer read.
 - The `using-oxagen`, `oxagen-tool-reference`, `oxagen-dogfooding` and `oxagen-commands` rules, and the hook that loaded them. The tools they called no longer exist.
 - `scripts/install.sh`, the root `plugin.json`, the design doc, and the two starter plugins from Cursor's plugin template.
 

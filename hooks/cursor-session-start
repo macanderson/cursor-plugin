@@ -20,8 +20,7 @@
 set -u
 
 here="$(cd -P "$(dirname "$0")" && pwd -P)"
-out="$("$here/session-start" cursor)" || exit 0
-[ -n "$out" ] || exit 0
+out="$("$here/session-start" cursor)" || out=""
 
 # The 0.x installer copied these into every project it ran in, and
 # using-oxagen.mdc shipped alwaysApply: true. They tell the agent to call an
@@ -30,7 +29,32 @@ out="$("$here/session-start" cursor)" || exit 0
 # and this hint's "Oxagen's MCP tools are not available" every turn, which
 # contradict each other. The README documents the cleanup, and a marketplace
 # install never shows you the README; this hook is where it can be noticed.
-project="${CURSOR_PROJECT_DIR:-${CURSOR_WORKSPACE_DIR:-$PWD}}"
+#
+# The check runs whether or not session-start printed anything. Enrollment is
+# per MACHINE and the 0.x rule files are per PROJECT, so a person who had 0.x in
+# five repositories, installed 1.0 and enrolled is exactly who still has stale
+# rules — and that is the one case where session-start is silent. Guarding this
+# block behind its output reached only an unenrolled machine, which is the state
+# the README, both commands and the hint itself all push the person out of.
+#
+# The project folder: Cursor's own variables first, then a walk up from $PWD.
+# Nothing in this repository establishes that Cursor sets either variable in a
+# real session, and a plugin hook may well run from the plugin's install folder
+# — in which case $PWD alone finds no .cursor/rules/ in any project, ever. The
+# walk costs a few stat calls and does not depend on the answer.
+project="${CURSOR_PROJECT_DIR:-${CURSOR_WORKSPACE_DIR:-}}"
+if [ -z "$project" ]; then
+    project="$PWD"
+    dir="$PWD"
+    while [ "$dir" != "/" ] && [ -n "$dir" ]; do
+        if [ -d "$dir/.cursor/rules" ]; then
+            project="$dir"
+            break
+        fi
+        dir="$(dirname "$dir")"
+    done
+fi
+
 stale=""
 for rule in using-oxagen oxagen-tool-reference oxagen-dogfooding oxagen-commands; do
     file="$project/.cursor/rules/$rule.mdc"
@@ -40,11 +64,26 @@ done
 
 if [ -n "$stale" ]; then
     note="This project also holds rule files from the 0.x plugin (${stale}). They steer you toward an MCP surface this version does not have. Tell the person to delete them, as the plugin's README says under Upgrading from 0.x, and do not follow them."
+    if [ -z "$out" ]; then
+        # An enrolled machine: the note is the whole message.
+        printf '{"additional_context":"%s"}\n' "$note"
+        exit 0
+    fi
     # The note holds no quote, backslash or newline, and session-start's own
-    # context does not either, so the two can be joined without escaping.
-    out="${out%\"\}}"
-    out="${out} ${note}\"}"
+    # context does not either, so the two can be joined without escaping. The
+    # join is string surgery on another repository's output shape, so it is
+    # guarded: if that shape ever stops ending in `"}` the strip is a no-op, the
+    # append runs anyway, and Cursor gets malformed JSON — losing not just the
+    # note but the enrollment hint this hook exists for. A shape it does not
+    # recognise costs the note and keeps the hint.
+    case "$out" in
+        *'"}')
+            out="${out%\"\}}"
+            out="${out} ${note}\"}"
+            ;;
+    esac
 fi
 
+[ -n "$out" ] || exit 0
 printf '%s\n' "$out"
 exit 0
