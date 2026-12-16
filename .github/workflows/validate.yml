@@ -1,0 +1,47 @@
+name: validate
+
+# The plugin template validator is this repository's only test: it is the one
+# thing that catches a broken manifest path, a missing frontmatter key, or a
+# plugin name that no longer matches the marketplace entry. CONTRIBUTING.md
+# makes it the pre-PR check, and nothing ran it, so a rename under skills/ or a
+# typo in plugin.json landed green. CodeQL here is GitHub's default setup and
+# reads code rather than manifests.
+#
+# Cost: one hosted runner minute per pull request and per push to main, well
+# inside the operating ceiling. It runs the unit check and nothing else.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: validate the plugin manifests
+        run: node scripts/validate-template.mjs
+      - name: the hook scripts parse
+        run: |
+          bash -n hooks/session-start
+          bash -n hooks/cursor-session-start
+      - name: every hook the manifest names is there and executable
+        run: |
+          node -e '
+            const { readFileSync, accessSync, constants } = require("node:fs");
+            const hooks = JSON.parse(readFileSync("hooks/hooks.json", "utf8"));
+            const entries = Object.values(hooks.hooks ?? {}).flat();
+            if (entries.length === 0) throw new Error("hooks.json registers nothing");
+            for (const entry of entries) {
+              const path = String(entry.command ?? "").split(" ")[0].replace(/^\.\//, "");
+              accessSync(path, constants.X_OK);
+              console.log(`${path} is there and executable`);
+            }
+          '

@@ -5,7 +5,8 @@
     "email": "support@oxagen.sh"
   },
   "metadata": {
-    "description": "Oxagen's plugin for Cursor."
+    "description": "Oxagen's plugin for Cursor.",
+    "version": "1.0.0"
   },
   "plugins": [
     {

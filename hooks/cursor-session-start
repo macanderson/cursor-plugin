@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Cursor's entry point for the Oxagen setup check.
+#
+# hooks.json names this file and passes no argument. session-start takes the
+# harness as its first argument and guesses when it gets none, and that guess
+# is what the Cursor arm cannot rely on: the deleted design note recorded that
+# Cursor sets CURSOR_PROJECT_DIR rather than the CURSOR_PLUGIN_ROOT the guess
+# keys on, so a no-argument run would fall through to `other` and print the
+# `additionalContext` key instead of the `additional_context` Cursor reads. The
+# hook would run, emit the wrong key, and be ignored with nothing to show for
+# it. Whether Cursor splits a hook `command` into a program and arguments at
+# all is equally unestablished here. This file removes both questions: one
+# path, no arguments, and the harness named in the script rather than inferred.
+#
+# It also adds the one thing that is Cursor's alone: a note about 0.x rule
+# files still steering the project. Edit the check itself in
+# hooks/session-start, which is a byte-for-byte copy of claude-code-plugin's
+# and is kept in step by that repository's scripts/sync-cursor-plugin.sh.
+
+set -u
+
+here="$(cd -P "$(dirname "$0")" && pwd -P)"
+out="$("$here/session-start" cursor)" || exit 0
+[ -n "$out" ] || exit 0
+
+# The 0.x installer copied these into every project it ran in, and
+# using-oxagen.mdc shipped alwaysApply: true. They tell the agent to call an
+# MCP surface 1.0 does not have, so a person who installed 1.0 from the
+# marketplace and never read README § "Upgrading from 0.x" gets the old rules
+# and this hint's "Oxagen's MCP tools are not available" every turn, which
+# contradict each other. The README documents the cleanup, and a marketplace
+# install never shows you the README; this hook is where it can be noticed.
+project="${CURSOR_PROJECT_DIR:-${CURSOR_WORKSPACE_DIR:-$PWD}}"
+stale=""
+for rule in using-oxagen oxagen-tool-reference oxagen-dogfooding oxagen-commands; do
+    file="$project/.cursor/rules/$rule.mdc"
+    [ -f "$file" ] || continue
+    stale="${stale:+$stale, }.cursor/rules/$rule.mdc"
+done
+
+if [ -n "$stale" ]; then
+    note="This project also holds rule files from the 0.x plugin (${stale}). They steer you toward an MCP surface this version does not have. Tell the person to delete them, as the plugin's README says under Upgrading from 0.x, and do not follow them."
+    # The note holds no quote, backslash or newline, and session-start's own
+    # context does not either, so the two can be joined without escaping.
+    out="${out%\"\}}"
+    out="${out} ${note}\"}"
+fi
+
+printf '%s\n' "$out"
+exit 0
