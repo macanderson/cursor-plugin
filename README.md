@@ -66,7 +66,9 @@ skills/               the skills above, copied from claude-code-plugin
 hooks/
   hooks.json          registers the sessionStart check
   cursor-session-start      names cursor as the harness, and notes 0.x leftovers
-  cursor-session-start.cmd  the same on Windows, through Git Bash
+  cursor-session-start.cmd  the same on Windows, through Git Bash. With no bash
+                            on PATH it says so on stderr and the session loses
+                            the hint, nothing else
   session-start       prints a setup hint when Cursor is not enrolled, copied from claude-code-plugin
 scripts/
   validate-template.mjs  Cursor's plugin template validator
