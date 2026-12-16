@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "./hooks/cursor-session-start",
+        "commandWindows": ".\\hooks\\cursor-session-start.cmd",
+        "timeout": 10
+      }
+    ]
+  }
+}

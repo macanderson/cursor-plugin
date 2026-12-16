@@ -1,49 +1,51 @@
-# Contributing — Oxagen Cursor plugin
+# Contributing
 
-This tree is the canonical source for the Oxagen Cursor plugin. The
-public marketplace mirror at `oxagenai/cursor-plugin` is release-stamped
-from this directory.
+This repository is the Oxagen plugin for Cursor. Changes here ship to everyone who installs it.
+
+## Where each file comes from
+
+| Path | Source |
+|---|---|
+| `skills/` | Copied from [macanderson/claude-code-plugin](https://github.com/macanderson/claude-code-plugin). Do not edit it here |
+| `hooks/session-start` | Copied from claude-code-plugin. Do not edit it here |
+| `.cursor-plugin/`, `hooks/hooks.json`, `hooks/cursor-session-start*`, `commands/` | This repository |
+| `scripts/validate-template.mjs` | Cursor's plugin template, [cursor/plugin-template](https://github.com/cursor/plugin-template), unchanged |
+
+To change a skill or the hook, change it in claude-code-plugin and merge it there. Then copy it here from a checkout of claude-code-plugin:
+
+```bash
+/path/to/claude-code-plugin/scripts/sync-cursor-plugin.sh "$(pwd)"
+```
+
+Open a pull request with the result, and name the claude-code-plugin commit the script prints. `--check` compares the copies without changing anything.
+
+**The script arrives with claude-code-plugin's pull request #8 and is on no other ref.** Until that pull request merges, check out its branch to run the script, and expect `--check` against `main` to report a mismatch nobody can fix. That is also the merge order: #8 lands, then this one.
+
+**The script replaces `skills/` whole.** It deletes whatever is there and copies claude-code-plugin's `skills/` in its place, so a skill added only here is lost on the next sync with nothing to warn you. A Cursor-only skill needs a home the script does not touch, or it belongs upstream.
+
+## Rules for this plugin
+
+- **Ship no MCP server and no recording or steering hooks.** Enrollment writes both into Cursor's config folder, which it resolves rather than assuming — `$CURSOR_CONFIG_DIR`, else `$XDG_CONFIG_HOME/cursor` on Linux, else `~/.cursor`. The `oxagen-setup` skill's harness table holds the resolution. A copy here duplicates the tools and the run records. The sessionStart hook only checks whether Cursor is enrolled, and reads all three folders for the reason its own comment gives.
+- **Enroll Cursor.** A command that enrolls runs `oxagen agent enroll --harness cursor`.
+- **Leave decisions to people.** A command that installs software or changes the machine shows what it will do and waits for a yes.
 
 ## Local development
 
-1. Clone `oxagen-platform` and open it in Cursor.
-2. From a project where you want to test the plugin, run:
+Clone the repository into `~/.cursor/plugins/local/oxagen`, then run **Developer: Reload Window** and check **Customize**. Before you open a pull request, run:
 
-   ```bash
-   /path/to/oxagen-platform/plugins/oxagen-cursor/scripts/install.sh
-   ```
+```bash
+node scripts/validate-template.mjs
+```
 
-3. Export `OXAGEN_MCP_TOKEN` (mint one at `app.oxagen.ai/setup/cursor`).
-4. Reload Cursor (`Cmd+Shift+P` → "Reload Window") and confirm the
-   `oxagen` MCP server is listed under **Settings → MCP**.
+## Adding a command
 
-## What lives where
+Create `commands/<name>.md` with `name` and `description` in its frontmatter. Start the name with `oxagen-`: Cursor's slash menu doesn't show which plugin a command comes from. Add the command to the table in `README.md` and note it in `CHANGELOG.md`.
 
-| Path | Purpose |
-|---|---|
-| `.cursor/mcp.json` | Streamable-HTTP MCP server config |
-| `.cursor/hooks.json` | Lifecycle hook registration |
-| `.cursor/hooks/session-start` | Always-on preamble injection |
-| `.cursor/rules/using-oxagen.mdc` | Always-applied routing policy |
-| `.cursor/rules/oxagen-tool-reference.mdc` | Agent-requested tool catalog |
-| `.cursor/rules/oxagen-dogfooding.mdc` | Agent-requested write-back conventions |
-| `.cursor/rules/oxagen-commands.mdc` | Agent-requested slash-command cookbook |
-| `plugin.json` | Plugin metadata (name, version, primitives) |
-| `scripts/install.sh` | Copy `.cursor/` into a target project |
-| `design/` | Non-executable design docs (not auto-discovered) |
+## Versions
 
-## Rule authoring conventions
+Follow [SemVer](https://semver.org). Bump `version` in `.cursor-plugin/plugin.json` and add a `CHANGELOG.md` entry in the same pull request.
 
-- Front-matter: `.mdc` files use YAML with `alwaysApply`, `description`, and `globs`. Only `using-oxagen.mdc` sets `alwaysApply: true`. Every other rule is description-driven (agent-requested).
-- Body: declarative present tense; declarative headings; tables for routing tables. No marketing voice, no emoji, no exclamation marks.
-- Tool names: quote the MCP tool name verbatim — `code.find_callers`, `memory.recall`, `ontology.symbol_context`. Never paraphrase.
+## Reporting issues
 
-## Submitting changes
-
-1. Branch from `main`: `feat/OXA-NNN/<slug>` (lowercase kebab-case).
-2. Open a draft PR with summary + test plan + Linear link.
-3. PR auto-flips to ready when CI is green and every review thread is answered.
-
-## License
-
-[MIT](./LICENSE) — same as the Oxagen Claude Code plugin.
+- Bugs and requests: <https://github.com/macanderson/cursor-plugin/issues>
+- Security issues: <security@oxagen.sh>. Do not file a public issue for one.
