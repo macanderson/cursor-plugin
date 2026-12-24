@@ -62,6 +62,7 @@ These slash commands come with the Oxagen plugin for Claude Code. Codex and Curs
 | `/oxagen:setup` | Install the CLI, sign in, enroll this machine and check the result |
 | `/oxagen:doctor` | Find out why Oxagen's tools or steering are missing |
 | `/oxagen:workspace` | Show or switch the workspace this machine reports to |
+| `/oxagen:statusline` | See the status line's count, or turn the line on or off |
 | `/oxagen:queue` | See everything that waits on you |
 | `/oxagen:work` | List ready work, or read one item |
 | `/oxagen:pick-up` | Start on a work item in this session |
@@ -71,12 +72,14 @@ These slash commands come with the Oxagen plugin for Claude Code. Codex and Curs
 | `/oxagen:answer` | Answer the questions agents asked you |
 | `/oxagen:ask-stella` | Talk to stella |
 | `/oxagen:steering` | Find the records that apply to this repository or a topic |
+| `/oxagen:review-diff` | Check this branch's diff against the steering before you open a pull request |
 | `/oxagen:new-record` | Draft a steering record and open its steering PR |
 | `/oxagen:import-rules` | Turn this repository's agent instruction files into steering records |
 | `/oxagen:remember` | Keep a lesson from this session |
 | `/oxagen:wrap-up` | Report checklist items, keep lessons, file leftovers and reflect before the session ends |
 | `/oxagen:sandbox-template` | Build and test a cloud environment for this repository |
 | `/oxagen:sandbox-run` | Start an agent on this repository in a cloud sandbox |
+| `/oxagen:watch-run` | Hear when a sandbox run needs you or ends, without watching it yourself |
 | `/oxagen:run` | Read the report of a run |
 | `/oxagen:spend` | See what the workspace's agents spent |
 
