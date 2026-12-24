@@ -5,6 +5,16 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-24
+
+### Fixed
+- `/oxagen-enroll` enrolls Cursor with `oxagen agent register-machine --harness cursor --workspace-slug <workspace> --enroll`. It ran `oxagen agent enroll --harness cursor`, which Oxagen refuses to a workspace Member. An organization Owner, or an Admin or a Member of the workspace, can run the new command with their own `oxagen login`.
+- The `oxagen-setup` skill names the workspace when it enrolls. The CLI refuses `register-machine` without one, so the skill's step 5 failed for everyone. Its Fixes table gains three refusals with the text the CLI prints.
+- `README.md` and `CONTRIBUTING.md` name the new command, and link the Claude Code plugin at its new home, `oxageninc/claude-code-plugin`. Both drop the note that the copy script waits on that repository's pull request #8, which merged on 2026-12-16.
+
+### Changed
+- `skills/` and `hooks/session-start` are copied again from the Claude Code plugin 1.7.2.
+
 ## [1.0.0] - 2026-12-14
 
 1.0 rebuilds the plugin for Oxagen as it is today: agent governance, steering, work and cloud sandboxes. It replaces the plugin for Oxagen's earlier knowledge-graph product.

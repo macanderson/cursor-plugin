@@ -1,7 +1,7 @@
 {
   "name": "oxagen",
   "displayName": "Oxagen",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Set up Oxagen from Cursor and work with it: your workspace's steering records, work items, cloud sandbox templates, and stella, Oxagen's in-app agent.",
   "author": {
     "name": "Oxagen",

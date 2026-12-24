@@ -23,11 +23,11 @@ Then, in the agent chat, run:
 /oxagen-enroll
 ```
 
-`/oxagen-enroll` installs the `oxagen` CLI if it is missing (it asks first), has you sign in, and enrolls Cursor on this machine with `oxagen agent enroll --harness cursor`. Reload the window afterwards. Cursor's MCP settings then list `oxagen`, and `/oxagen-doctor` checks that steering answers.
+`/oxagen-enroll` installs the `oxagen` CLI if it is missing (it asks first), has you sign in, and enrolls Cursor on this machine with `oxagen agent register-machine --harness cursor --workspace-slug <workspace> --enroll`. An organization Owner, or an Admin or a Member of that workspace, can run it. Reload the window afterwards. Cursor's MCP settings then list `oxagen`, and `/oxagen-doctor` checks that steering answers.
 
 ## How it fits with enrollment
 
-Enrollment, not this plugin, connects Cursor to Oxagen. `oxagen agent enroll --harness cursor` writes Oxagen's MCP server into Cursor's `mcp.json` and the hooks that record each run and load the workspace's steering into its `hooks.json`. That folder is `~/.cursor` unless `CURSOR_CONFIG_DIR` names another, or `XDG_CONFIG_HOME` is set on Linux, where it is `$XDG_CONFIG_HOME/cursor`. The setup check reads every one of them, because the folder the CLI resolved at enroll time is not always the one a session resolves later. Enrollment owns them because:
+Enrollment, not this plugin, connects Cursor to Oxagen. Enrollment writes Oxagen's MCP server into Cursor's `mcp.json` and the hooks that record each run and load the workspace's steering into its `hooks.json`. That folder is `~/.cursor` unless `CURSOR_CONFIG_DIR` names another, or `XDG_CONFIG_HOME` is set on Linux, where it is `$XDG_CONFIG_HOME/cursor`. The setup check reads every one of them, because the folder the CLI resolved at enroll time is not always the one a session resolves later. Enrollment owns them because:
 
 - **Steering answers only through the enrolled server.** The hosted server at `mcp.oxagen.sh` serves Oxagen's other tools, but its steering calls refuse with `no_wrapped_run`.
 - **Enrollment wraps every harness the same way.** Claude Code, Codex, Cursor and Stella all get the same server and hooks, and `oxagen agent status` checks them.
@@ -53,7 +53,7 @@ For everything else, ask in words, such as "which steering records apply to this
 | `steering-records` | You draft, edit or review a steering record, or `oxagen check` fails |
 | `sandbox-templates` | You build or fix a cloud environment's template |
 
-The skills under `skills/` and `hooks/session-start` are copied from the [Oxagen plugin for Claude Code](https://github.com/macanderson/claude-code-plugin) by its `scripts/sync-cursor-plugin.sh`, which arrives with that repository's pull request #8: until #8 merges, the script exists only on that branch.  The `oxagen` skill also lists Claude Code's `/oxagen:` commands, under a heading that says they are for Claude Code. Cursor doesn't have them.
+The skills under `skills/` and `hooks/session-start` are copied from the [Oxagen plugin for Claude Code](https://github.com/oxageninc/claude-code-plugin) by its `scripts/sync-cursor-plugin.sh`. The `oxagen` skill also lists Claude Code's `/oxagen:` commands, under a heading that says they are for Claude Code. Cursor doesn't have them.
 
 ## Layout
 
